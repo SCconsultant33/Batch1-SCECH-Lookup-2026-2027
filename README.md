@@ -10,7 +10,7 @@ The web app reads the 2026–2027 Batch 1 `Master` tab through the read-only Goo
    - `MASTER_SPREADSHEET_ID` takes the ID between `/d/` and `/edit` in the current master spreadsheet's URL.
    - `REGISTRATION_URL` takes the full Oakland Schools registration link from the program directions, including its query string.
 4. In **Project Settings**, turn on **Show “appsscript.json” manifest file in editor**. Replace its contents with the repository's `appsscript.json`. Save and confirm **Sheets** appears under **Services**. If the project uses a standard Google Cloud project, enable the Google Sheets API in that project.
-5. In the editor, select `verifyLookupSetup_` from the function menu and click **Run**. Approve the read-only Sheets scope if prompted. The **Execution log** should say it could read the Master sheet and its required columns. If setup fails, the log shows the error without requiring a participant PIC.
+5. In the editor, select `lookupScechs` from the function menu and click **Run**. Running it without a PIC checks the sheet setup. Approve the read-only Sheets scope if prompted. The **Execution log** shows whether it could read the Master sheet and its required columns.
 6. In **Deploy → New deployment**, choose **Web app**. Set **Execute as** to **Me** so the app uses your access to the master sheet. For PIC-only access without a sign-in prompt, select **Anyone** if your organization's Workspace settings offer it.
 7. Deploy and open the `/exec` URL. Test a PIC you have permission to use and check initials, the category and overall totals, and the series against the master tab. Check the registration link, then verify in a signed-out browser that the URL works for participants.
 

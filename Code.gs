@@ -35,23 +35,24 @@ function doGet() {
 }
 
 function lookupScechs(picInput) {
+  const checkSetup = picInput === undefined;
   const pic = typeof picInput === 'string' ? picInput.trim() : '';
-  if (!/^[0-9]{1,12}$/.test(pic)) {
+  if (!checkSetup && !/^[0-9]{1,12}$/.test(pic)) {
     return { status: 'invalid' };
   }
 
   try {
-    return findParticipant_(readAttendance_(), pic);
+    const values = readAttendance_();
+    if (checkSetup) {
+      attendanceColumns_(values[0]);
+      console.info('Lookup setup verified. The Master sheet and its required columns are available.');
+      return;
+    }
+    return findParticipant_(values, pic);
   } catch (error) {
     console.error('SCECH lookup failed. ' + (error instanceof Error ? error.message : String(error)));
     return { status: 'unavailable' };
   }
-}
-
-function verifyLookupSetup_() {
-  const [headers] = readAttendance_();
-  attendanceColumns_(headers);
-  console.info('Lookup setup verified. The Master sheet and its required columns are available.');
 }
 
 function readAttendance_() {
