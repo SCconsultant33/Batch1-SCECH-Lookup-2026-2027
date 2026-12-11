@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base target="_top">
+  <title>SCECH Lookup Tool | Oakland Schools</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172740;
+      --muted: #465774;
+      --blue: #1645aa;
+      --blue-dark: #103681;
+      --line: #d7e0ef;
+      --canvas: #f4f7fc;
+      --white: #fff;
+      --general: #e4ddd3;
+      --college: #e1f0ff;
+      --career: #ffead6;
+      --military: #eee6ff;
+      --general-ink: #39332e;
+      --college-ink: #153e73;
+      --career-ink: #783817;
+      --military-ink: #4c347f;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font: 1rem/1.55 Arial, Helvetica, sans-serif;
+    }
+
+    a { color: var(--blue-dark); text-decoration-thickness: .08em; text-underline-offset: .16em; }
+    a:hover { text-decoration-thickness: .15em; }
+    :focus-visible { outline: 3px solid #174ab2; outline-offset: 4px; }
+
+    button, input { font: inherit; }
+    h1, h2, h3, p, ol, ul, dl { margin: 0; }
+    h1, h2, h3 { line-height: 1.2; }
+
+    .wrap { width: min(100% - 3rem, 70rem); margin-inline: auto; }
+    .skip { position: absolute; inset-block-start: .5rem; inset-inline-start: .5rem; z-index: 1; padding: .75rem; background: var(--white); transform: translateY(-150%); }
+    .skip:focus { transform: none; }
+
+    .masthead { color: var(--white); background: #14294d; }
+    .masthead-inner { min-height: 3.75rem; display: flex; align-items: center; }
+    .wordmark { display: block; width: 14rem; max-width: 100%; height: auto; }
+
+    .hero { background: #e8effb; padding: clamp(2rem, 5vw, 3.5rem) 0; border-bottom: 1px solid #d3dff1; }
+    .hero p { color: #344d76; }
+    .hero .program { font-weight: 700; }
+    h1 { margin-block: .4rem; font-size: clamp(2rem, 5vw, 3.65rem); letter-spacing: -.04em; }
+    h2 { font-size: 1.45rem; letter-spacing: -.02em; }
+    h3 { font-size: 1.075rem; }
+
+    .layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; padding-block: 1.5rem 3rem; }
+    .panel { padding: clamp(1rem, 3vw, 1.9rem); border: 1px solid var(--line); border-radius: 1rem; background: var(--white); }
+    .lookup > h2, .registration > h2 { margin-block-end: .6rem; }
+    .description { color: var(--muted); }
+    .muted { color: var(--muted); font-size: .9375rem; }
+
+    .pic-form { margin-block: 1.3rem .4rem; }
+    label { display: block; margin-block-end: .35rem; font-weight: 700; }
+    .form-row { display: flex; gap: .6rem; align-items: stretch; }
+    .pic-input { min-width: 0; width: 100%; padding: .65rem .8rem; border: 1px solid #6c7d9b; border-radius: .5rem; color: var(--ink); background: var(--white); }
+    .pic-input[aria-invalid="true"] { border: 2px solid #982a26; }
+    .button { display: inline-flex; align-items: center; justify-content: center; min-height: 2.8rem; padding: .63rem 1rem; border: 1px solid var(--blue); border-radius: .5rem; background: var(--blue); color: var(--white); font-weight: 700; text-decoration: none; text-align: center; cursor: pointer; }
+    .button:hover { background: var(--blue-dark); }
+    .button[disabled], .button[aria-disabled="true"] { cursor: default; opacity: .72; }
+    .form-row .button { flex: 0 0 auto; }
+    .input-help { display: flex; flex-wrap: wrap; gap: .15rem .6rem; margin-block-start: .6rem; }
+    .feedback:empty { margin-block: 0; }
+    .feedback { margin-block: .8rem; font-weight: 700; }
+    .feedback[data-state="error"] { color: #8c241c; }
+    .lookup-help { margin-block-start: .9rem; }
+
+    .results { border-block-start: 1px solid var(--line); margin-block-start: 1.4rem; padding-block-start: 1.3rem; }
+    .confirmation { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .8rem; margin-block: .8rem .95rem; padding: .6rem .8rem; background: #e8effb; border-inline-start: 3px solid var(--blue); border-radius: .35rem; font-weight: 700; }
+    .confirmation strong { font-size: 1.3rem; }
+    .totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+    .total { padding: .75rem; border-radius: .55rem; }
+    .total dt { font-size: .925rem; font-weight: 700; }
+    .total dd { margin: .1rem 0 0; font-size: 1.6rem; line-height: 1.08; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .overall { grid-column: 1 / -1; background: #14294d; color: var(--white); display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+    .overall dd { margin: 0; }
+    .general { color: var(--general-ink); background: var(--general); }
+    .college { color: var(--college-ink); background: var(--college); }
+    .career { color: var(--career-ink); background: var(--career); }
+    .military { color: var(--military-ink); background: var(--military); }
+    .emoji { margin-inline-end: .27em; font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; }
+
+    .series-summary { margin-block-start: 1.5rem; padding-block-start: 1.3rem; border-block-start: 1px solid var(--line); }
+    .series-summary h2 { margin-block-end: .35rem; }
+    .series-list { display: grid; gap: .6rem; margin-block-start: .7rem; padding: 0; list-style: none; }
+    .series-list > li { padding: .75rem .85rem; border-radius: .55rem; background: #f2f6fc; }
+    .series-list h3 { font-size: 1rem; line-height: 1.35; }
+    .series-status { font-size: .9rem; margin-block-start: .2rem; }
+    .series-status.attended { color: #17603a; font-weight: 700; }
+    .credits { display: flex; flex-wrap: wrap; gap: .35rem; padding: 0; margin-block-start: .45rem; list-style: none; }
+    .credit { border-radius: .4rem; padding: .22rem .48rem; font-size: .875rem; font-weight: 700; }
+    .missed-series { margin-block-start: .55rem; padding: .8rem .95rem; border-radius: .55rem; background: var(--canvas); }
+    .missed-series ul { margin-block-start: .4rem; padding-inline-start: 1.15rem; }
+    .missed-series li + li { margin-block-start: .18rem; }
+
+    .deadline { margin-block-start: .95rem; padding: .8rem .9rem; border-radius: .55rem; background: #fff2d9; color: #623b10; border: 1px solid #ead2a6; }
+    .deadline-label { font-size: .875rem; font-weight: 700; }
+    .deadline time { display: block; font-size: .9375rem; }
+    .deadline time strong { display: block; font-size: 1.25rem; line-height: 1.3; }
+    .deadline-status { margin-block-start: .55rem; padding-block-start: .45rem; border-block-start: 1px solid #d9b986; font-weight: 700; }
+    .deadline.closed { color: #334155; background: #edf0f3; border-color: #d7e0ef; }
+    .deadline.closed .deadline-status { border-color: #c5d0df; }
+    .registration-steps { padding-inline-start: 1.25rem; margin-block: 1.2rem; }
+    .registration-steps li { padding-inline-start: .18rem; }
+    .registration-steps li + li { margin-block-start: .7rem; }
+    .registration-action { width: 100%; }
+    .registration-info { margin-block-start: 1.25rem; padding-block-start: 1.15rem; border-block-start: 1px solid var(--line); }
+    .registration-info h3 { margin-block-end: .35rem; }
+    .registration-info p + p { margin-block-start: .75rem; }
+    .contact { overflow-wrap: anywhere; }
+
+    @media (max-width: 49rem) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      .wrap { width: min(100% - 2rem, 70rem); }
+    }
+    @media (max-width: 25rem) {
+      .form-row { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main" target="_self">Skip to main content</a>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <img class="wordmark" src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjgwIiBoZWlnaHQ9IjQxIiB2aWV3Qm94PSIwIDAgMjgwIDQxIiBmaWxsPSJub25lIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPgo8cGF0aCBkPSJNMzMuODA0OSAzMC44MDY5SDMzLjkwMzJDMzQuNzg0NyAzMS4yODQ0IDM1LjUxODkgMzEuOTkyMiAzNi4wMjY2IDMyLjg1NDNDMzYuNTM0NCAzMy43MTY0IDM2Ljc5NjUgMzQuNzAwMSAzNi43ODQ4IDM1LjY5OTVDMzYuNzg0OCAzOC43ODE4IDM0LjM0NTIgNDAuOTk5OCAzMC44MDg4IDQwLjk5OThDMjkuNDQ1NCA0MS4wMDkxIDI4LjEwMjkgNDAuNjY2MyAyNi45MTIxIDQwLjAwNUMyNS43MTggMzkuMzIzNSAyNC43MTU3IDM4LjM1MzEgMjMuOTk3NyAzNy4xODM2QzIzLjIxNjEgMzUuODc4IDIyLjY2MjUgMzQuNDQ5OCAyMi4zNjA1IDMyLjk1OTdIMjEuMDAxNlYzNy43MzgxQzIwLjM0NjcgMzcuNzM4MSAxOS42NzU0IDM3LjgzNTkgMTkuMDA0MSAzNy44MzU5QzE1LjUwMjEgMzcuODM4MSAxMi4wNjc3IDM2Ljg3NTggOS4wODA1IDM1LjA1NTNDNi4wOTMyNiAzMy4yMzQ4IDMuNjY5NSAzMC42MjcxIDIuMDc3MDkgMjcuNTIwM0MwLjQ4NDY3OSAyNC40MTM1IC0wLjIxNDM3IDIwLjkyODcgMC4wNTcyMDA4IDE3LjQ1MDlDMC4zMjg3NzIgMTMuOTczMiAxLjU2MDM5IDEwLjYzNzkgMy42MTU5MyA3LjgxMzc0QzUuNjcxNDcgNC45ODk2IDguNDcwOSAyLjc4NjU1IDExLjcwNDggMS40NDgwOEMxNC45Mzg3IDAuMTA5NjA1IDE4LjQ4MTIgLTAuMzEyMTY4IDIxLjk0MDcgMC4yMjkzNzFDMjUuNDAwMiAwLjc3MDkxMSAyOC42NDIxIDIuMjU0NjggMzEuMzA3OSA0LjUxNjY4QzMzLjk3MzggNi43Nzg2OCAzNS45NTk5IDkuNzMwODQgMzcuMDQ2NyAxMy4wNDY5QzM2LjgyMDIgMTMuNjE1MyAzNi41NDA2IDE0LjE2MTMgMzYuMjExNyAxNC42Nzc3QzM1LjIxMDQgMTMuODE5MiAzNC4wMzkgMTMuMTgwMiAzMi43NzM1IDEyLjgwMjNDMzEuNzk0NiAxMi41MTUyIDMwLjc4MTIgMTIuMzYxNiAyOS43NjA5IDEyLjM0NTZDMjYuMDYwNyAxMi4zNDU2IDIxLjU3NDYgMTQuNTE0NyAyMS41NzQ2IDE5Ljc5ODZDMjEuNTc0NiAyNC4zOTc3IDI0Ljc1MDkgMjUuOTk1OSAyOC4xMjM2IDI3LjcwODNDMzAuMTA1IDI4LjYxNTMgMzIuMDI0NyAyOS42NTA0IDMzLjg3MDQgMzAuODA2OSIgZmlsbD0id2hpdGUiLz4KPHBhdGggZD0iTTM3LjkzMDkgMjAuNjYzOEMzNy43NDQ3IDIyLjc5NzEgMzcuMTkwOCAyNC44ODI1IDM2LjI5MzYgMjYuODI4NEMzNS4zOTc1IDI2LjIzMjkgMzQuNDY4MyAyNS42ODg0IDMzLjUxMDMgMjUuMTk3NkMyOC4yODc0IDIyLjUyMyAyNi43OTc1IDIxLjY3NDkgMjUuODQ3OSAyMC40ODQ0QzI1LjI4NSAxOS43NTE1IDI0Ljk2NDYgMTguODYyNCAyNC45MzEgMTcuOTQwMkMyNC45NDQxIDE3LjMzMjMgMjUuMDg1OCAxNi43MzQgMjUuMzQ2OSAxNi4xODQ0QzI1LjYwNzkgMTUuNjM0OCAyNS45ODI1IDE1LjE0NjIgMjYuNDQ2MSAxNC43NTA2QzI2LjkwOTcgMTQuMzU1IDI3LjQ1MTggMTQuMDYxMyAyOC4wMzcxIDEzLjg4ODdDMjguNjIyNSAxMy43MTYxIDI5LjIzNzggMTMuNjY4NSAyOS44NDI4IDEzLjc0ODlDMzAuOTE4MiAxMy43NDY5IDMxLjk3ODggMTMuOTk4NSAzMi45Mzc5IDE0LjQ4MzJDMzMuODk2OSAxNC45Njc5IDM0LjcyNyAxNS42NzIgMzUuMzYwNCAxNi41Mzc3QzM2LjE2MjEgMTcuODA0IDM2LjcxNzUgMTkuMjA5MiAzNi45OTc3IDIwLjY4MDFMMzcuOTMwOSAyMC42NjM4WiIgZmlsbD0id2hpdGUiLz4KPHBhdGggZD0iTTI3NC4zMDIgMzIuOTI3M0MyNzcuMjE3IDMyLjkyNzMgMjgwIDMxLjI5NjQgMjgwIDI3LjgyMjdDMjgwIDIxLjU2MDIgMjcwLjYwMiAyMy43NjE4IDI3MC42MDIgMTkuNDg5QzI3MC42MDIgMTcuOTU2IDI3MS44NDYgMTYuODc5NiAyNzMuODc3IDE2Ljg3OTZDMjc0LjcxMiAxNi44NTI5IDI3NS41MzYgMTcuMDc4NSAyNzYuMjQgMTcuNTI2N0MyNzYuOTQ0IDE3Ljk3NDkgMjc3LjQ5NiAxOC42MjQ5IDI3Ny44MjIgMTkuMzkxMUwyNzkuMzYxIDE4LjQ3NzhDMjc4Ljg3MyAxNy40NzMxIDI3OC4xMDIgMTYuNjMwNiAyNzcuMTQ0IDE2LjA1MTlDMjc2LjE4NSAxNS40NzMyIDI3NS4wNzkgMTUuMTgyOSAyNzMuOTU5IDE1LjIxNjFDMjcxLjE0MiAxNS4yMTYxIDI2OC43NTIgMTYuODQ3IDI2OC43NTIgMTkuNzk4OEMyNjguNzUyIDI1LjUzOTUgMjc3Ljk4NiAyMy4xOTEgMjc3Ljk4NiAyOC4yNDY3QzI3Ny45ODYgMzAuMzE3OSAyNzYuMzQ5IDMxLjI0NzUgMjc0LjQ4MiAzMS4yNDc1QzI3My40NzIgMzEuMjczMSAyNzIuNDgyIDMwLjk1NCAyNzEuNjc4IDMwLjM0M0MyNzAuODc0IDI5LjczMiAyNzAuMzA0IDI4Ljg2NTggMjcwLjA2MiAyNy44ODc5TDI2OC4xNzkgMjguOTE1M0MyNjguNjY0IDMwLjE0NjggMjY5LjUxOCAzMS4xOTkzIDI3MC42MjYgMzEuOTI5QzI3MS43MzQgMzIuNjU4NyAyNzMuMDQgMzMuMDMwMSAyNzQuMzY4IDMyLjk5MjVMMjc0LjMwMiAzMi45MjczWk0yNjQuMzE1IDMyLjk5MjVDMjY1LjAyOCAzMy4wMDExIDI2NS43MzggMzIuODg1MiAyNjYuNDExIDMyLjY1VjMwLjk4NjVDMjY1LjgyMiAzMS4wOTA1IDI2NS4yMjUgMzEuMTQ1MSAyNjQuNjI2IDMxLjE0OTZDMjYzLjc1OCAzMS4xNDk2IDI2My45MjIgMjkuNzc5NyAyNjMuOTIyIDMwLjIzNjNWOC40MTU0M0gyNjEuNzQ1VjI5LjExMUMyNjEuNzQ1IDMwLjk1MzkgMjYxLjU2NCAzMi45MjczIDI2NC4zMTUgMzIuOTI3M1YzMi45OTI1Wk0yNTAuNTI5IDMxLjE4MjJDMjQ2LjYgMzEuMTgyMiAyNDQuNzE3IDI3LjYxMDcgMjQ0LjcxNyAyNC4wMDY1QzI0NC43MTcgMjAuNDAyMyAyNDYuNiAxNi44Nzk2IDI1MC41NjIgMTYuODc5NkMyNTQuNTI0IDE2Ljg3OTYgMjU2LjM3NCAyMC40MzQ5IDI1Ni4zNzQgMjQuMDA2NUMyNTYuMzc0IDI3LjU3OCAyNTQuNTQxIDMxLjE4MjIgMjUwLjUyOSAzMS4xODIyWk0yNTAuNTI5IDMyLjkyNzNDMjU1LjIyOCAzMi45MjczIDI1OC41NTIgMjguODgyNyAyNTguNTUyIDI0LjAwNjVDMjU4LjU1MiAxOS4xMzAyIDI1NS4yNzcgMTUuMTUwOSAyNTAuNTI5IDE1LjE1MDlDMjQ1Ljc4MSAxNS4xNTA5IDI0Mi42MDUgMTkuMTQ2NSAyNDIuNjA1IDI0LjAwNjVDMjQyLjYwNSAyOC44NjY0IDI0NS44NzkgMzIuOTI3MyAyNTAuNTI5IDMyLjkyNzNaTTIzMi4wOTQgMzEuMTgyMkMyMjguMTY0IDMxLjE4MjIgMjI2LjI5OCAyNy42MTA3IDIyNi4yOTggMjQuMDA2NUMyMjYuMjk4IDIwLjQwMjMgMjI4LjE2NCAxNi44Nzk2IDIzMi4xNDMgMTYuODc5NkMyMzYuMTIxIDE2Ljg3OTYgMjM3LjkzOSAyMC40MzQ5IDIzNy45MzkgMjQuMDA2NUMyMzcuOTM5IDI3LjU3OCAyMzYuMTIxIDMxLjE4MjIgMjMyLjA5NCAzMS4xODIyWk0yMzIuMDk0IDMyLjkyNzNDMjM2LjgwOSAzMi45MjczIDI0MC4xMTYgMjguODgyNyAyNDAuMTE2IDI0LjAwNjVDMjQwLjExNiAxOS4xMzAyIDIzNi44NDIgMTUuMTUwOSAyMzIuMDk0IDE1LjE1MDlDMjI3LjM0NiAxNS4xNTA5IDIyNC4xODYgMTkuMTQ2NSAyMjQuMTg2IDI0LjAwNjVDMjI0LjE4NiAyOC44NjY0IDIyNy40NiAzMi45MjczIDIzMi4wOTQgMzIuOTI3M1pNMjA3LjgzIDMyLjYxNzRIMjA5Ljk0MlYyMy4yMzk5QzIwOS45MDIgMjIuNDkyMyAyMTAuMDExIDIxLjc0NDEgMjEwLjI2MiAyMS4wMzg0QzIxMC41MTMgMjAuMzMyNyAyMTAuOTAxIDE5LjY4MzIgMjExLjQwNCAxOS4xMjcyQzIxMS45MDggMTguNTcxMiAyMTIuNTE3IDE4LjExOTYgMjEzLjE5NSAxNy43OTgzQzIxMy44NzQgMTcuNDc3IDIxNC42MSAxNy4yOTIzIDIxNS4zNjEgMTcuMjU0N0MyMTguNDM5IDE3LjI1NDcgMjE5LjE0MyAxOS45NzgyIDIxOS4xNDMgMjIuMzU5M1YzMi42MTc0SDIyMS4zMjFWMjEuOTY3OUMyMjEuMzIxIDE4LjMzMTEgMjE5LjY4MyAxNS4yMTYxIDIxNS42ODggMTUuMjE2MUMyMTQuNTMxIDE1LjIyNTYgMjEzLjM5NSAxNS41MzA0IDIxMi4zODggMTYuMTAxNEMyMTEuMzgyIDE2LjY3MjQgMjEwLjU0IDE3LjQ5MDUgMjA5Ljk0MiAxOC40Nzc4VjguNDE1NDNIMjA3LjgzVjMyLjYxNzRaTTE5Ny44NzUgMzIuOTU5OUMxOTkuMjYgMzMuMDA5OSAyMDAuNjIzIDMyLjYwNjQgMjAxLjc1NSAzMS44MTExQzIwMi44ODggMzEuMDE1OCAyMDMuNzI4IDI5Ljg3MjUgMjA0LjE0NiAyOC41NTY1TDIwMi4zMTIgMjcuNzI0OEMyMDIuMDg5IDI4LjczMzkgMjAxLjUyMSAyOS42MzQ4IDIwMC43MDcgMzAuMjc0MUMxOTkuODkyIDMwLjkxMzQgMTk4Ljg3OSAzMS4yNTE2IDE5Ny44NDIgMzEuMjMxMkMxOTQuMDc3IDMxLjIzMTIgMTkyLjkzIDI3LjM4MjMgMTkyLjkzIDI0LjEyMDZDMTkyLjkzIDIwLjg1ODkgMTk0LjE5MSAxNi45Mjg1IDE5Ny44NDIgMTYuOTI4NUMxOTguODg4IDE2LjkyMTMgMTk5LjkwNSAxNy4yNzQ1IDIwMC43MTkgMTcuOTI4NEMyMDEuNTM0IDE4LjU4MjMgMjAyLjA5NyAxOS40OTY2IDIwMi4zMTIgMjAuNTE2NEwyMDQuMzQyIDE5LjYwMzFDMjAzLjgyOCAxOC4yOTQzIDIwMi45MjYgMTcuMTcyMiAyMDEuNzU2IDE2LjM4NTdDMjAwLjU4NiAxNS41OTkzIDE5OS4yMDQgMTUuMTg1NyAxOTcuNzkzIDE1LjE5OThDMTkzLjAxMiAxNS4xOTk4IDE5MC41NzMgMTkuNTA1MyAxOTAuNTczIDI0LjEyMDZDMTkwLjU3MyAyOC43MzU5IDE5My4wNDUgMzIuOTc2MiAxOTcuODI2IDMyLjk3NjJMMTk3Ljg3NSAzMi45NTk5Wk0xODAuNjg0IDMyLjk3NjJDMTgxLjYyOCAzMy4wNTExIDE4Mi41NzggMzIuOTI5IDE4My40NzIgMzIuNjE3NkMxODQuMzY2IDMyLjMwNjIgMTg1LjE4NiAzMS44MTI1IDE4NS44NzcgMzEuMTY3OEMxODYuNTY5IDMwLjUyMzIgMTg3LjExOCAyOS43NDE5IDE4Ny40OSAyOC44NzM5QzE4Ny44NjEgMjguMDA1OCAxODguMDQ3IDI3LjA3MDEgMTg4LjAzNSAyNi4xMjY2QzE4OC4wMzUgMTguMzYzNyAxNzYuMzYxIDE5LjYwMzEgMTc2LjM2MSAxMy45Mjc3QzE3Ni4zNzEgMTMuNDA1OCAxNzYuNDg3IDEyLjg5MTMgMTc2LjcwMiAxMi40MTUyQzE3Ni45MTggMTEuOTM5MiAxNzcuMjI3IDExLjUxMTUgMTc3LjYxMyAxMS4xNTc5QzE3Ny45OTggMTAuODA0MyAxNzguNDUyIDEwLjUzMjIgMTc4Ljk0NiAxMC4zNThDMTc5LjQ0IDEwLjE4MzggMTc5Ljk2NCAxMC4xMTEgMTgwLjQ4NyAxMC4xNDQxQzE4MS40OTEgMTAuMTA2OSAxODIuNDg2IDEwLjM1MzcgMTgzLjM1NSAxMC44NTU4QzE4NC4yMjQgMTEuMzU4IDE4NC45MzMgMTIuMDk1MSAxODUuMzk5IDEyLjk4MThMMTg3LjAzNiAxMS44MjM5QzE4Ni4zODcgMTAuNjc0MyAxODUuNDMzIDkuNzI1MDkgMTg0LjI3NyA5LjA4MDYzQzE4My4xMjIgOC40MzYxNiAxODEuODExIDguMTIxMzYgMTgwLjQ4NyA4LjE3MDhDMTc5LjY3IDguMTI4NzMgMTc4Ljg1MyA4LjI1MjgzIDE3OC4wODYgOC41MzU1NEMxNzcuMzE5IDguODE4MjUgMTc2LjYxNyA5LjI1MzY1IDE3Ni4wMjQgOS44MTUxOUMxNzUuNDMxIDEwLjM3NjcgMTc0Ljk2IDExLjA1MjcgMTc0LjYzOCAxMS44MDE4QzE3NC4zMTYgMTIuNTUwOSAxNzQuMTUgMTMuMzU3NSAxNzQuMTUxIDE0LjE3MjRDMTc0LjE1MSAyMS4zODA4IDE4NS44MjUgMTkuNzMzNiAxODUuODI1IDI2LjI4OTdDMTg1LjgyNSAyOS41NTE0IDE4My42OCAzMC45MjEzIDE4MC42ODQgMzAuOTIxM0MxNzkuMjM1IDMxLjA1MDEgMTc3Ljc5NCAzMC42MTA5IDE3Ni42NjUgMjkuNjk3MkMxNzUuNTM3IDI4Ljc4MzQgMTc0LjgxMSAyNy40NjczIDE3NC42NDIgMjYuMDI4N0wxNzIuNTMgMjYuNjk3NEMxNzMuMjAxIDMwLjkwNSAxNzYuODIgMzIuOTkyNSAxODAuNzE2IDMyLjk5MjVMMTgwLjY4NCAzMi45NzYyWk0xNjIuMTE3IDMwLjAyNDNDMTU4Ljg0MyAzMC4wMjQzIDE1Ny41MzMgMjcuMjM1NiAxNTcuNTMzIDI0LjAzOTFDMTU3LjUzMyAyMC44NDI2IDE1OC44NDMgMTguMDcwMSAxNjIuMTE3IDE4LjA3MDFDMTY1LjM5MiAxOC4wNzAxIDE2Ni42NjkgMjAuODU4OSAxNjYuNjY5IDI0LjAzOTFDMTY2LjY2OSAyNy4yMTkyIDE2NS4zMjYgMzAuMDI0MyAxNjIuMTE3IDMwLjAyNDNaTTE2Ni4zOSA4LjQxNTQzVjE3LjUzMTlDMTY1Ljc4MyAxNi43NTQ1IDE2NC45OTkgMTYuMTMyNyAxNjQuMTAyIDE1LjcxODZDMTYzLjIwNCAxNS4zMDQ0IDE2Mi4yMjEgMTUuMTA5OCAxNjEuMjMzIDE1LjE1MDlDMTU2LjY4MSAxNS4xNTA5IDE1NC4xNDQgMTkuMjI4IDE1NC4xNDQgMjQuMDM5MUMxNTQuMTQ0IDI4Ljg1MDEgMTU2LjY4MSAzMi45MjczIDE2MS4yNjYgMzIuOTI3M0MxNjIuMjcyIDMyLjk3NSAxNjMuMjc0IDMyLjc3MzYgMTY0LjE4MyAzMi4zNDFDMTY1LjA5MSAzMS45MDg0IDE2NS44NzggMzEuMjU4MSAxNjYuNDcyIDMwLjQ0ODNMMTY2LjU4NyAzMi41ODQ4SDE2OS43NDdWOC40MTU0M0gxNjYuMzlaTTEzNy4yMzEgMzIuNjE3NEgxNDAuNTA1VjIzLjQ4NDZDMTQwLjUwNSAxOS44NDc4IDE0Mi4zNTUgMTguMTM1NCAxNDQuODc3IDE4LjEzNTRDMTQ3LjM5OCAxOC4xMzU0IDE0OC40NzkgMjAuMzM3IDE0OC40NzkgMjIuNjM2NVYzMi42MTc0SDE1MS43NTNWMjIuMjYxNEMxNTEuNzUzIDE4LjU3NTcgMTUwLjExNiAxNS4xODM1IDE0NS43NzcgMTUuMTgzNUMxNDQuNzI1IDE1LjE3NTIgMTQzLjY4OCAxNS40MzA3IDE0Mi43NjEgMTUuOTI2NkMxNDEuODM0IDE2LjQyMjUgMTQxLjA0NyAxNy4xNDI4IDE0MC40NzMgMTguMDIxMlYxNS41MDk3SDEzNy4xOThMMTM3LjIzMSAzMi42MTc0Wk0xMjYuMTk2IDMwLjE1NDhDMTI0LjU1OCAzMC4xNTQ4IDEyMy4yOTggMjkuMzM5NCAxMjMuMjk4IDI3LjcyNDhDMTIzLjI5OCAyNi4xMTAzIDEyNC42NCAyNS4wOTkxIDEyNy4zNDIgMjUuMDk5MUgxMzEuMjcxQzEzMS4yNDIgMjYuNDMwOCAxMzAuNjk4IDI3LjY5OTkgMTI5Ljc1MiAyOC42NDE4QzEyOC44MDcgMjkuNTgzNyAxMjcuNTMzIDMwLjEyNTcgMTI2LjE5NiAzMC4xNTQ4Wk0xMjUuNzU0IDMyLjk1OTlDMTI2LjkxOCAzMy4wMDcgMTI4LjA3MiAzMi43MjYgMTI5LjA4MiAzMi4xNDlDMTMwLjA5MyAzMS41NzE5IDEzMC45MiAzMC43MjI0IDEzMS40NjggMjkuNjk4MkwxMzEuNjMxIDMyLjU4NDhIMTM0LjM5OFYyMi4xNjM2QzEzNC40NzIgMjEuMjIzOSAxMzQuMzQxIDIwLjI3OTUgMTM0LjAxMyAxOS4zOTUzQzEzMy42ODUgMTguNTExMSAxMzMuMTY5IDE3LjcwODEgMTMyLjUgMTcuMDQxN0MxMzEuODMxIDE2LjM3NTIgMTMxLjAyNSAxNS44NjExIDEzMC4xMzcgMTUuNTM0NkMxMjkuMjUgMTUuMjA4MiAxMjguMzAxIDE1LjA3NzMgMTI3LjM1OCAxNS4xNTA5QzEyNi4wMTQgMTUuMTEyNSAxMjQuNjgyIDE1LjQxNzUgMTIzLjQ5IDE2LjAzN0MxMjIuMjk4IDE2LjY1NjUgMTIxLjI4NSAxNy41Njk4IDEyMC41NDcgMTguNjg5OEwxMjMuMDM2IDIwLjUzMjdDMTIzLjQ5IDE5Ljc3MjMgMTI0LjEzNSAxOS4xNDI0IDEyNC45MDcgMTguNzA1QzEyNS42NzkgMTguMjY3NiAxMjYuNTUyIDE4LjAzNzUgMTI3LjQ0IDE4LjAzNzVDMTMwLjE0MSAxOC4wMzc1IDEzMS4yNzEgMTkuODk2NyAxMzEuMjcxIDIyLjYyMDJIMTI3LjA5NkMxMjIuNzA4IDIyLjYyMDIgMTE5Ljg5MiAyNC4wMzkxIDExOS44OTIgMjcuNTk0M0MxMTkuODkyIDMxLjE0OTYgMTIyLjM5NyAzMi45MjczIDEyNS43NTQgMzIuOTI3M1YzMi45NTk5Wk0xMTUuOTMgMzIuOTI3M0MxMTYuODIzIDMyLjkyMzQgMTE3LjcxMyAzMi44MTk1IDExOC41ODIgMzIuNjE3NFYyOS44NjEyQzExOC4xMTIgMjkuOTQ2IDExNy42MzYgMjkuOTg5NyAxMTcuMTU4IDI5Ljk5MTdDMTE2Ljg3NSAyOS45OTIgMTE2LjYwNCAyOS44ODM2IDExNi4zOTkgMjkuNjg5MkMxMTYuMTk1IDI5LjQ5NDcgMTE2LjA3NCAyOS4yMjkyIDExNi4wNjEgMjguOTQ4VjguNDE1NDNIMTEyLjc4NlYyOS4xNzYzQzExMi43ODYgMzEuNjcxNSAxMTMuNjU0IDMyLjkyNzMgMTE1Ljk0NiAzMi45MjczSDExNS45M1pNOTUuNjkzNSAzMi42MTc0SDk4Ljk2OFYyNy41NzhMMTAyLjE2MSAyNC4wNTU0TDEwNy4zNTEgMzIuNjE3NEgxMTEuMzYyTDEwNC40MzYgMjEuOTY3OUwxMTAuMzggMTUuNTA5N0gxMDYuMTA2TDk5LjAxNzEgMjMuNjY0VjguNDE1NDNIOTUuNzQyNkw5NS42OTM1IDMyLjYxNzRaTTg0LjYwOTIgMzAuMTU0OEM4Mi45NzIgMzAuMTU0OCA4MS43Mjc2IDI5LjMzOTQgODEuNzI3NiAyNy43MjQ4QzgxLjcyNzYgMjYuMTEwMyA4My4wNzAyIDI1LjA5OTEgODUuNzU1MyAyNS4wOTkxSDg5LjcwMTFDODkuNjY3NyAyNi40MzIzIDg5LjEyMDEgMjcuNzAxNSA4OC4xNzE4IDI4LjY0MjlDODcuMjIzNiAyOS41ODQ0IDg1Ljk0NzcgMzAuMTI1OSA4NC42MDkyIDMwLjE1NDhaTTg0LjE4MzUgMzIuOTU5OUM4NS4zNDQ5IDMzLjAwMzkgODYuNDk1MyAzMi43MjE0IDg3LjUwMjkgMzIuMTQ0NUM4OC41MTA1IDMxLjU2NzcgODkuMzM0OCAzMC43MTk5IDg5Ljg4MTIgMjkuNjk4Mkw5MC4wNzc3IDMyLjYxNzRIOTIuODI4M1YyMi4xNjM2QzkyLjkwMjEgMjEuMjIzOSA5Mi43NzA3IDIwLjI3OTUgOTIuNDQzIDE5LjM5NTNDOTIuMTE1MyAxOC41MTExIDkxLjU5OTIgMTcuNzA4MSA5MC45MzAxIDE3LjA0MTdDOTAuMjYxIDE2LjM3NTIgODkuNDU0OSAxNS44NjExIDg4LjU2NzIgMTUuNTM0NkM4Ny42Nzk1IDE1LjIwODIgODYuNzMxNCAxNS4wNzczIDg1Ljc4ODEgMTUuMTUwOUM4NC40NDQ3IDE1LjExNzEgODMuMTE0NyAxNS40MjQyIDgxLjkyMzIgMTYuMDQzM0M4MC43MzE4IDE2LjY2MjQgNzkuNzE3OSAxNy41NzMxIDc4Ljk3NyAxOC42ODk4TDgxLjQ2NTcgMjAuNTMyN0M4MS45MjI0IDE5Ljc3MSA4Mi41Njk5IDE5LjE0MDUgODMuMzQ0OSAxOC43MDMxQzg0LjExOTggMTguMjY1NyA4NC45OTU2IDE4LjAzNjMgODUuODg2MyAxOC4wMzc1Qzg4LjU3MTQgMTguMDM3NSA4OS43MTc1IDE5Ljg5NjcgODkuNzE3NSAyMi42MjAySDg1LjUyNjFDODEuMTIxOSAyMi42MjAyIDc4LjMwNTggMjQuMDM5MSA3OC4zMDU4IDI3LjU5NDNDNzguMzA1OCAzMS4xNDk2IDgwLjgxMDggMzIuOTI3MyA4NC4xODM1IDMyLjkyNzNWMzIuOTU5OVpNNjUuNTE4OCAyOS43OTZDNTkuOTY4NCAyOS43OTYgNTcuODIzNiAyNS4zOTI3IDU3LjgyMzYgMjAuNTAwMUM1Ny44MjM2IDE1LjYwNzUgNTkuOTY4NCAxMS4yMDQyIDY1LjUxODggMTEuMjA0MkM3MS4wNjkxIDExLjIwNDIgNzMuMjQ2NiAxNS42MjM4IDczLjI0NjYgMjAuNTAwMUM3My4yNDY2IDI1LjM3NjQgNzEuMDY5MSAyOS43OTYgNjUuNTE4OCAyOS43OTZaTTY1LjUxODggMzIuOTI3M0M3My4yMTM5IDMyLjkyNzMgNzYuNzk5NSAyNy4xNTQgNzYuNzk5NSAyMC41MDAxQzc2Ljc5OTUgMTMuODQ2MiA3My4xOTc1IDguMDU2NjQgNjUuNTE4OCA4LjA1NjY0QzU3Ljg0IDguMDU2NjQgNTQuMjU0NCAxMy44NjI1IDU0LjI1NDQgMjAuNTAwMUM1NC4yNTQ0IDI3LjEzNzcgNTcuODIzNiAzMi45MjczIDY1LjUxODggMzIuOTI3M1oiIGZpbGw9IndoaXRlIi8+Cjwvc3ZnPgo=" alt="Oakland Schools" width="280" height="41">
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div class="hero">
+      <div class="wrap">
+        <p class="program"><?= program.title ?></p>
+        <h1>SCECH Lookup Tool</h1>
+      </div>
+    </div>
+
+    <div class="wrap layout">
+      <section class="panel lookup" aria-labelledby="lookup-heading">
+        <h2 id="lookup-heading">Look up your eligible SCECHs</h2>
+        <p class="description">Enter your PIC to see the SCECHs you’re eligible for in this program.</p>
+
+        <form id="lookup-form" class="pic-form" method="post" novalidate>
+          <label for="pic">PIC number</label>
+          <div class="form-row">
+            <input class="pic-input" id="pic" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" required aria-describedby="pic-format">
+            <button class="button" id="lookup-submit" type="submit" disabled>Look up credits</button>
+          </div>
+          <div class="input-help muted">
+            <span id="pic-format">Enter digits only.</span>
+            <a href="<?= program.picHelpUrl ?>">Find your PIC in MOECS</a>
+          </div>
+        </form>
+
+        <p class="feedback" id="lookup-feedback" role="status" aria-live="polite" aria-atomic="true"></p>
+        <noscript><p class="feedback" data-state="error">Turn on JavaScript in your browser to look up your credits.</p></noscript>
+
+        <div class="results" id="results" hidden>
+          <section aria-labelledby="results-heading">
+            <h2 id="results-heading" tabindex="-1">You're eligible for SCECHs!</h2>
+            <p class="confirmation" id="initials-note"></p>
+            <dl class="totals" id="totals"></dl>
+          </section>
+          <section class="series-summary" aria-labelledby="series-heading">
+            <h2 id="series-heading">Attendance and eligible SCECHs by series</h2>
+            <ul class="series-list" id="series" role="list"></ul>
+            <div class="missed-series" id="missed-series" hidden>
+              <h3>No Attendance Recorded</h3>
+              <ul id="missed-series-list"></ul>
+            </div>
+          </section>
+        </div>
+
+        <p class="lookup-help muted">For missing results, mismatched initials, or questions about your SCECHs, <a href="mailto:<?= program.lookupEmail ?>">email Sean Dougherty</a>.</p>
+      </section>
+
+      <section class="panel registration" id="registration" aria-labelledby="registration-heading" tabindex="-1">
+        <h2 id="registration-heading">Register for SCECHs</h2>
+        <p class="description"><strong>To receive SCECHs, you must register through Oakland Schools Event Management.</strong> Oakland Schools processes SCECHs for free!</p>
+
+        <div id="deadline" class="deadline<? if (registrationStatus.closed) { ?> closed<? } ?>"
+          data-closes-at="<?= closesAt ?>" data-deadline-date="<?= program.registrationDeadline ?>" data-time-zone="<?= program.timeZone ?>">
+          <p class="deadline-label">Registration deadline</p>
+          <time datetime="<?= program.registrationDeadline ?>">
+            <strong><?= program.registrationDateLabel ?></strong>
+            <span>11:59 p.m. Eastern</span>
+          </time>
+          <p class="deadline-status" id="registration-status" role="status" aria-live="polite"><?= registrationStatus.message ?></p>
+        </div>
+
+        <div id="registration-steps"<? if (registrationStatus.closed) { ?> hidden<? } ?>>
+          <ol class="registration-steps">
+            <li>Have your name, email, phone, address, PIC, district, and school ready.</li>
+            <li>In Step 3 of registration, <strong>check all the SCECH type boxes</strong>. Oakland Schools will use your attendance to determine your actual credits.</li>
+          </ol>
+          <a class="button registration-action" href="<?= program.registrationUrl ?>">Register for SCECH processing</a>
+        </div>
+
+        <div class="registration-info">
+          <h3>After you register</h3>
+          <p class="muted">Processing begins in <?= program.processingWindow ?>. Watch for an email from MOECS and complete the SCECH evaluation to have the credits added to your account.</p>
+          <p class="muted contact">Registration questions? <a href="mailto:<?= program.registrationEmail ?>">Email Oakland Schools Event Management</a> or call <a href="tel:+12482092500">248-209-2500</a>.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const TYPES = {
+      general: { label: 'General', emoji: '💡' },
+      college: { label: 'College', emoji: '🎓' },
+      career: { label: 'Career', emoji: '🔨' },
+      military: { label: 'Military', emoji: '🛡️' },
+    };
+    const creditFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 });
+    const form = document.getElementById('lookup-form');
+    const pic = document.getElementById('pic');
+    const submit = document.getElementById('lookup-submit');
+    const feedback = document.getElementById('lookup-feedback');
+    const results = document.getElementById('results');
+    let lookupRequest = 0;
+    let pending = false;
+
+    function element(tag, text, className) {
+      const node = document.createElement(tag);
+      if (text) node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    }
+
+    function emojiFor(type) {
+      const node = element('span', TYPES[type].emoji, 'emoji');
+      node.setAttribute('aria-hidden', 'true');
+      return node;
+    }
+
+    function drawResults(participant) {
+      document.getElementById('results-heading').textContent = participant.overall > 0
+        ? "You're eligible for SCECHs!" : 'Your SCECH results';
+      document.getElementById('initials-note').replaceChildren(
+        'Confirm your initials ',
+        element('strong', participant.initials),
+      );
+
+      const totals = document.getElementById('totals');
+      const overall = element('div', '', 'total overall');
+      overall.append(element('dt', 'Total SCECHs'), element('dd', creditFormat.format(participant.overall)));
+      totals.replaceChildren(overall);
+
+      for (const [type, meta] of Object.entries(TYPES)) {
+        const total = element('div', '', 'total ' + type);
+        const label = element('dt');
+        label.append(emojiFor(type), meta.label);
+        total.append(label, element('dd', creditFormat.format(participant.totals[type])));
+        totals.append(total);
+      }
+
+      const series = document.getElementById('series');
+      const missedSeries = document.getElementById('missed-series');
+      const missedList = document.getElementById('missed-series-list');
+      const attendedWithoutCredits = [];
+      for (const section of participant.series) {
+        const credits = element('ul', '', 'credits');
+        credits.setAttribute('role', 'list');
+        for (const type of Object.keys(TYPES)) {
+          const count = section.credits[type];
+          if (!(count > 0)) continue;
+          const credit = element('li', '', 'credit ' + type);
+          const unit = count === 1 ? ' SCECH' : ' SCECHs';
+          credit.append(emojiFor(type), creditFormat.format(count) + ' ' + TYPES[type].label + unit);
+          credits.append(credit);
+        }
+
+        if (!section.attended && !credits.childElementCount) {
+          missedList.append(element('li', section.name));
+          continue;
+        }
+
+        const entry = element('li');
+        entry.append(element('h3', section.name));
+        if (section.attended) entry.append(element('p', 'Attended', 'series-status attended'));
+        if (credits.childElementCount) {
+          entry.append(credits);
+          series.append(entry);
+        } else {
+          entry.append(element('p', '0 eligible SCECHs', 'muted'));
+          attendedWithoutCredits.push(entry);
+        }
+      }
+      series.append(...attendedWithoutCredits);
+      series.hidden = series.childElementCount === 0;
+      missedSeries.hidden = missedList.childElementCount === 0;
+
+      results.hidden = false;
+    }
+
+    function showFeedback(message, state) {
+      feedback.textContent = message;
+      feedback.dataset.state = state;
+    }
+
+    function setPending(value) {
+      pending = value;
+      submit.setAttribute('aria-disabled', String(value));
+      submit.textContent = value ? 'Looking up…' : 'Look up credits';
+    }
+
+    function hideResults() {
+      results.hidden = true;
+      for (const id of ['initials-note', 'totals', 'series', 'missed-series-list']) {
+        document.getElementById(id).replaceChildren();
+      }
+    }
+
+    pic.addEventListener('input', () => {
+      lookupRequest++;
+      hideResults();
+      setPending(false);
+      pic.removeAttribute('aria-invalid');
+      pic.setAttribute('aria-describedby', 'pic-format');
+      showFeedback('', '');
+    });
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      if (pending) return;
+      const query = pic.value.trim();
+
+      hideResults();
+      if (!/^[0-9]{1,12}$/.test(query)) {
+        pic.setAttribute('aria-invalid', 'true');
+        pic.setAttribute('aria-describedby', 'pic-format lookup-feedback');
+        showFeedback('Enter your PIC using digits only.', 'error');
+        pic.focus();
+        return;
+      }
+
+      const request = ++lookupRequest;
+      pic.removeAttribute('aria-invalid');
+      pic.setAttribute('aria-describedby', 'pic-format');
+      setPending(true);
+      showFeedback('Looking up your credits…', '');
+
+      const finish = response => {
+        if (request !== lookupRequest) return;
+        setPending(false);
+        if (response?.status === 'found') {
+          drawResults(response.participant);
+          if (form.contains(document.activeElement)) {
+            showFeedback('', '');
+            document.getElementById('results-heading').focus();
+          } else {
+            showFeedback('Your results are ready below.', '');
+          }
+        } else if (response?.status === 'noMatch') {
+          showFeedback("We couldn't match an attendance record for that PIC. This might mean either you did not attend any sessions through this SCECH program or your PIC was missing or entered incorrectly when you registered for a session.", 'error');
+        } else {
+          showFeedback('The lookup is temporarily unavailable. Try again or contact Sean Dougherty for help.', 'error');
+        }
+      };
+
+      try {
+        google.script.run
+          .withSuccessHandler(finish)
+          .withFailureHandler(() => finish({ status: 'unavailable' }))
+          .lookupScechs(query);
+      } catch (error) {
+        finish({ status: 'unavailable' });
+      }
+    });
+
+    const deadline = document.getElementById('deadline');
+    const registrationStatus = document.getElementById('registration-status');
+    const registrationSteps = document.getElementById('registration-steps');
+    const closesAt = Number(deadline.dataset.closesAt);
+    const deadlineDate = Date.parse(deadline.dataset.deadlineDate);
+    const easternDate = new Intl.DateTimeFormat('en-US', {
+      timeZone: deadline.dataset.timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+    });
+
+    function refreshDeadline() {
+      const now = Date.now();
+      const closed = now >= closesAt;
+      let message = 'Registration for SCECHs is closed';
+      if (!closed) {
+        const parts = Object.fromEntries(easternDate.formatToParts(now).map(part => [part.type, part.value]));
+        const today = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day));
+        const days = (deadlineDate - today) / 86400000;
+        message = days <= 0 ? 'Registration closes today'
+          : days === 1 ? '1 day left to register' : days + ' days left to register';
+      }
+
+      if (registrationStatus.textContent !== message) registrationStatus.textContent = message;
+      if (closed && registrationSteps.contains(document.activeElement)) {
+        document.getElementById('registration').focus();
+      }
+      deadline.classList.toggle('closed', closed);
+      registrationSteps.hidden = closed;
+    }
+
+    refreshDeadline();
+    setInterval(refreshDeadline, 15000);
+    const timeUntilClose = closesAt - Date.now();
+    if (timeUntilClose > 0 && timeUntilClose <= 2147483647) setTimeout(refreshDeadline, timeUntilClose);
+    window.addEventListener('focus', refreshDeadline);
+    submit.disabled = false;
+  </script>
+</body>
+</html>
