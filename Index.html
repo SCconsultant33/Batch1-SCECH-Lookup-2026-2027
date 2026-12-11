@@ -51,10 +51,12 @@
     .masthead-inner { min-height: 3.75rem; display: flex; align-items: center; }
     .wordmark { display: block; width: 14rem; max-width: 100%; height: auto; }
 
-    .hero { background: #e8effb; padding: clamp(2rem, 5vw, 3.5rem) 0; border-bottom: 1px solid #d3dff1; }
-    .hero p { color: #344d76; }
-    .hero .program { font-weight: 700; }
-    h1 { margin-block: .4rem; font-size: clamp(2rem, 5vw, 3.65rem); letter-spacing: -.04em; }
+    .hero { background: #e8effb; padding: clamp(1.5rem, 4vw, 2.75rem) 0; border-bottom: 1px solid #d3dff1; }
+    .hero h1 { font-size: clamp(2rem, 5vw, 3.65rem); letter-spacing: -.04em; }
+    .hero .program { max-width: 50rem; margin-block-start: .55rem; color: #253f67; font-size: clamp(1.25rem, 2.7vw, 1.85rem); text-wrap: balance; }
+    .program-description { margin-block-start: .9rem; color: #344d76; }
+    .program-series { max-width: 62rem; margin-block-start: .55rem; padding-inline-start: 1.2rem; columns: 2; column-gap: 2rem; }
+    .program-series li { break-inside: avoid; margin-block-end: .2rem; }
     h2 { font-size: 1.45rem; letter-spacing: -.02em; }
     h3 { font-size: 1.075rem; }
 
@@ -126,6 +128,8 @@
     @media (max-width: 49rem) {
       .layout { grid-template-columns: minmax(0, 1fr); }
       .wrap { width: min(100% - 2rem, 70rem); }
+      .hero .program { text-wrap: wrap; }
+      .program-series { columns: 1; }
     }
     @media (max-width: 25rem) {
       .form-row { flex-direction: column; }
@@ -143,8 +147,14 @@
   <main id="main" tabindex="-1">
     <div class="hero">
       <div class="wrap">
-        <p class="program"><?= program.title ?></p>
         <h1>SCECH Lookup Tool</h1>
+        <h2 class="program"><?= program.title ?></h2>
+        <p class="program-description">This Oakland Schools SCECH program runs from September through December and includes the following types of sessions.</p>
+        <ul class="program-series">
+          <? for (const sessionType of sessionTypes) { ?>
+            <li><?= sessionType ?></li>
+          <? } ?>
+        </ul>
       </div>
     </div>
 

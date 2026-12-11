@@ -27,6 +27,7 @@ const SERIES = [
 function doGet() {
   const page = HtmlService.createTemplateFromFile('Index');
   page.program = { ...PROGRAM, registrationUrl: requiredScriptProperty_('REGISTRATION_URL') };
+  page.sessionTypes = SERIES.map(series => series.name);
   page.closesAt = Date.parse(PROGRAM.registrationClosesAt);
   page.registrationStatus = registrationStatus_(new Date());
   return page.evaluate()
