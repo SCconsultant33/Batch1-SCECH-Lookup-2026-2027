@@ -41,24 +41,34 @@ function lookupScechs(picInput) {
   }
 
   try {
-    const { values = [] } = Sheets.Spreadsheets.Values.get(
-      requiredScriptProperty_('MASTER_SPREADSHEET_ID'),
-      PROGRAM.attendanceRange,
-      { valueRenderOption: 'UNFORMATTED_VALUE' },
-    );
-    return findParticipant_(values, pic);
+    return findParticipant_(readAttendance_(), pic);
   } catch (error) {
-    console.error('SCECH lookup could not read or interpret the attendance sheet.');
+    console.error('SCECH lookup failed. ' + (error instanceof Error ? error.message : String(error)));
     return { status: 'unavailable' };
   }
 }
 
+function verifyLookupSetup_() {
+  const [headers] = readAttendance_();
+  attendanceColumns_(headers);
+  console.info('Lookup setup verified. The Master sheet and its required columns are available.');
+}
+
+function readAttendance_() {
+  const spreadsheetId = requiredScriptProperty_('MASTER_SPREADSHEET_ID');
+  if (typeof Sheets === 'undefined') {
+    throw new Error('Add the Google Sheets API under Services with the identifier Sheets.');
+  }
+  const { values = [] } = Sheets.Spreadsheets.Values.get(
+    spreadsheetId,
+    PROGRAM.attendanceRange,
+    { valueRenderOption: 'UNFORMATTED_VALUE' },
+  );
+  return values;
+}
+
 function findParticipant_(values, pic) {
   const [headers, ...rows] = values;
-  if (!headers) {
-    throw new Error('Attendance sheet is empty.');
-  }
-
   const columns = attendanceColumns_(headers);
   let match;
   for (const row of rows) {
@@ -84,6 +94,9 @@ function findParticipant_(values, pic) {
 }
 
 function attendanceColumns_(headers) {
+  if (!headers?.length) {
+    throw new Error('The Master tab has no attendance headers.');
+  }
   const normalized = headers.map(value => String(value ?? '').trim().toLowerCase()
     .replace(/\s+/g, ' ').replace('miltiary', 'military'));
   const column = condition => {
